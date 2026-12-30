@@ -2,14 +2,17 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/lordciber12/retroarch-playlist-doctor/internal/demo"
 	"github.com/lordciber12/retroarch-playlist-doctor/internal/detect"
@@ -30,6 +33,7 @@ Usage:
   playlist-doctor fix     [--dir DIR] [options] [--apply] [playlist.lpl ...]
   playlist-doctor restore [--dir DIR] [--list] [--backup NAME|PATH] [--apply]
   playlist-doctor demo    --out DIR
+  playlist-doctor gui     [--dir DIR] [--port N] [--no-open]
   playlist-doctor version
 
 Common flags: --dir (RetroArch config folder), --playlists, --thumbnails, --cores, --json
@@ -114,6 +118,10 @@ func run(args []string, out, errw io.Writer) int {
 		err = cmdRestore(rest, out, errw)
 	case "demo":
 		err = cmdDemo(rest, out, errw)
+	case "gui":
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		err = cmdGUI(ctx, rest, out, errw, nil)
+		stop()
 	case "version", "--version", "-v":
 		fmt.Fprintln(out, "playlist-doctor", Version)
 		return 0

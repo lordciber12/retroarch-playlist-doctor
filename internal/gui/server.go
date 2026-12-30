@@ -16,16 +16,18 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 
+	"github.com/lordciber12/retroarch-playlist-doctor/internal/demo"
 	"github.com/lordciber12/retroarch-playlist-doctor/internal/detect"
 	"github.com/lordciber12/retroarch-playlist-doctor/internal/fix"
 	"github.com/lordciber12/retroarch-playlist-doctor/internal/scan"
 )
 
-//go:embed web/index.html
+//go:embed web/index.html web/app.css web/app.js
 var webFS embed.FS
 
 // MaxBody is the largest accepted request body in bytes.
@@ -44,6 +46,11 @@ type Config struct {
 	// Running reports whether RetroArch seems to be running; defaults to
 	// detect.RetroArchRunning. Writes are refused while it returns true.
 	Running func() (bool, string)
+	// TempDir is where POST /api/demo creates demo data; defaults to os.TempDir().
+	TempDir string
+	// DirError, if set, marks the configuration as having no usable RetroArch
+	// directory (the message is reported by the API); POST /api/demo still works.
+	DirError error
 }
 
 // New returns the handler for the RetroArch directory dir.
@@ -52,14 +59,30 @@ func New(dir string, token string) http.Handler {
 }
 
 type server struct {
-	cfg  Config
-	dirs *detect.Dirs
-	err  error
-	mu   sync.Mutex // serialises mutations
+	cfg Config
+	mu  sync.Mutex // serialises mutations
+
+	stMu    sync.RWMutex // guards dirs, err and demoDir
+	dirs    *detect.Dirs
+	err     error
+	demoDir string // temp dir created by /api/demo, removed on replace or Close
 }
 
-// NewWithConfig returns the handler for cfg.
-func NewWithConfig(cfg Config) http.Handler {
+// App is the handler plus the cleanup of any demo data it created.
+type App struct {
+	http.Handler
+	s *server
+}
+
+// Close removes the demo data created through POST /api/demo, if any.
+func (a *App) Close() error { return a.s.cleanupDemo() }
+
+// NewWithConfig returns the handler for cfg. Demo data created through
+// POST /api/demo is left in the temp dir; use NewApp to get a Close method.
+func NewWithConfig(cfg Config) http.Handler { return NewApp(cfg) }
+
+// NewApp is like NewWithConfig but returns an App whose Close removes demo data.
+func NewApp(cfg Config) *App {
 	if cfg.Running == nil {
 		cfg.Running = detect.RetroArchRunning
 	}
@@ -67,9 +90,14 @@ func NewWithConfig(cfg Config) http.Handler {
 		cfg.Version = "gui"
 	}
 	s := &server{cfg: cfg}
-	s.dirs, s.err = detect.Load(cfg.Dir, "--dir")
+	if cfg.DirError != nil {
+		s.err = cfg.DirError
+	} else {
+		s.dirs, s.err = detect.Load(cfg.Dir, "--dir")
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/info", s.api(http.MethodGet, s.info))
+	mux.HandleFunc("/api/demo", s.apiNoDir(http.MethodPost, s.demo))
 	mux.HandleFunc("/api/scan", s.api(http.MethodGet, s.scan))
 	mux.HandleFunc("/api/preview", s.api(http.MethodPost, s.preview))
 	mux.HandleFunc("/api/apply", s.api(http.MethodPost, s.apply))
@@ -83,7 +111,18 @@ func NewWithConfig(cfg Config) http.Handler {
 		writeErr(w, http.StatusNotFound, "unknown endpoint")
 	})
 	mux.HandleFunc("/", s.index)
-	return s.hostGuard(mux)
+	return &App{Handler: s.hostGuard(mux), s: s}
+}
+
+func (s *server) state() (*detect.Dirs, error) {
+	s.stMu.RLock()
+	defer s.stMu.RUnlock()
+	return s.dirs, s.err
+}
+
+func (s *server) getDirs() *detect.Dirs {
+	d, _ := s.state()
+	return d
 }
 
 func (s *server) hostGuard(next http.Handler) http.Handler {
@@ -131,6 +170,15 @@ func (s *server) authed(r *http.Request) bool {
 
 // api wraps an /api/ handler with token, method and body-size checks.
 func (s *server) api(method string, h http.HandlerFunc) http.HandlerFunc {
+	return s.guard(method, true, h)
+}
+
+// apiNoDir is like api but works even if the configured directory is unusable.
+func (s *server) apiNoDir(method string, h http.HandlerFunc) http.HandlerFunc {
+	return s.guard(method, false, h)
+}
+
+func (s *server) guard(method string, needDir bool, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.authed(r) {
 			writeErr(w, http.StatusUnauthorized, "missing or wrong X-Token")
@@ -141,8 +189,8 @@ func (s *server) api(method string, h http.HandlerFunc) http.HandlerFunc {
 			writeErr(w, http.StatusMethodNotAllowed, "use "+method)
 			return
 		}
-		if s.err != nil {
-			writeErr(w, http.StatusInternalServerError, s.err.Error())
+		if _, err := s.state(); needDir && err != nil {
+			writeErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		if method == http.MethodPost {
@@ -156,8 +204,21 @@ func (s *server) api(method string, h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// static maps URL paths to embedded files.
+var static = map[string]struct{ file, ctype string }{
+	"/":        {"index.html", "text/html; charset=utf-8"},
+	"/app.css": {"app.css", "text/css; charset=utf-8"},
+	"/app.js":  {"app.js", "text/javascript; charset=utf-8"},
+}
+
+// csp confines the page to its own files: no inline script, no network except
+// this server, no framing.
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; " +
+	"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
 func (s *server) index(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
+	f, ok := static[r.URL.Path]
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -165,13 +226,14 @@ func (s *server) index(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "use GET")
 		return
 	}
-	sub, _ := fs.Sub(webFS, "web")
-	data, err := fs.ReadFile(sub, "index.html")
+	data, err := fs.ReadFile(webFS, "web/"+f.file)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Type", f.ctype)
+	w.Header().Set("Content-Security-Policy", csp)
+	w.Header().Set("Referrer-Policy", "no-referrer")
 	_, _ = w.Write(data)
 }
 
@@ -207,21 +269,22 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func (s *server) backupRoot() string { return filepath.Join(s.dirs.Playlists, fix.BackupDirName) }
+func (s *server) backupRoot() string { return filepath.Join(s.getDirs().Playlists, fix.BackupDirName) }
 
 func (s *server) context() *scan.Context {
-	return scan.NewContext(s.dirs.Root, s.dirs.Thumbnails, s.dirs.Cores)
+	d := s.getDirs()
+	return scan.NewContext(d.Root, d.Thumbnails, d.Cores)
 }
 
 func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"tool": "playlist-doctor", "version": s.cfg.Version,
-		"dirs": s.dirs, "backup_root": s.backupRoot(),
+		"dirs": s.getDirs(), "backup_root": s.backupRoot(), "demo": s.isDemo(),
 	})
 }
 
 func (s *server) scan(w http.ResponseWriter, r *http.Request) {
-	files, err := scan.ListPlaylists(s.dirs.Playlists)
+	files, err := scan.ListPlaylists(s.getDirs().Playlists)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
@@ -262,7 +325,7 @@ func (s *server) options(q *fixReq) (fix.Options, []string, error) {
 	if !o.RemoveDead && !o.Dedupe && !o.ResetMissingCores && !o.RenameThumbs && len(o.Remaps) == 0 {
 		return o, nil, errors.New("nothing to do: choose at least one fix option")
 	}
-	all, err := scan.ListPlaylists(s.dirs.Playlists)
+	all, err := scan.ListPlaylists(s.getDirs().Playlists)
 	if err != nil {
 		return o, nil, err
 	}
@@ -389,4 +452,54 @@ func (s *server) restore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"result": res})
+}
+
+func (s *server) isDemo() bool {
+	s.stMu.RLock()
+	defer s.stMu.RUnlock()
+	return s.demoDir != ""
+}
+
+func (s *server) cleanupDemo() error {
+	s.stMu.Lock()
+	defer s.stMu.Unlock()
+	return s.removeDemoLocked()
+}
+
+func (s *server) removeDemoLocked() error {
+	if s.demoDir == "" {
+		return nil
+	}
+	err := os.RemoveAll(s.demoDir)
+	s.demoDir = ""
+	return err
+}
+
+// demo generates fake RetroArch data in a new temp dir and switches the server to it.
+func (s *server) demo(w http.ResponseWriter, r *http.Request) {
+	var q struct{}
+	if !decode(w, r, &q) {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tmp, err := os.MkdirTemp(s.cfg.TempDir, "playlist-doctor-demo-")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	root, err := demo.Generate(filepath.Join(tmp, "retroarch"))
+	if err == nil {
+		var d *detect.Dirs
+		if d, err = detect.Load(root, "demo"); err == nil {
+			s.stMu.Lock()
+			_ = s.removeDemoLocked()
+			s.dirs, s.err, s.demoDir = d, nil, tmp
+			s.stMu.Unlock()
+			writeJSON(w, http.StatusOK, map[string]any{"demo": true, "dirs": d, "backup_root": s.backupRoot()})
+			return
+		}
+	}
+	_ = os.RemoveAll(tmp)
+	writeErr(w, http.StatusInternalServerError, err.Error())
 }
