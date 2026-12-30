@@ -306,3 +306,78 @@ func TestBrokenDir(t *testing.T) {
 		t.Fatalf("got %d", rec.Code)
 	}
 }
+
+func TestDemoEndpoint(t *testing.T) {
+	realDir := t.TempDir() // a RetroArch dir with no playlists
+	tmp := t.TempDir()
+	app := NewApp(Config{Dir: realDir, Token: tok, Version: "test", TempDir: tmp,
+		Running: func() (bool, string) { return false, "" }})
+	srv := httptest.NewServer(app)
+	defer srv.Close()
+
+	if code, _ := do(t, "POST", srv.URL+"/api/demo", `{}`, nil); code != 401 {
+		t.Fatalf("demo without token: %d", code)
+	}
+	if code, _ := authed(t, "GET", srv.URL+"/api/demo", ""); code != 405 {
+		t.Fatalf("demo GET: %d", code)
+	}
+	if code, _ := authed(t, "POST", srv.URL+"/api/demo", `{"x":1}`); code != 400 {
+		t.Fatalf("demo unknown field: %d", code)
+	}
+	_, b := authed(t, "GET", srv.URL+"/api/scan", "")
+	if strings.Contains(string(b), "Demo Console") {
+		t.Fatalf("real dir should not contain demo playlists: %s", b)
+	}
+	code, b := authed(t, "POST", srv.URL+"/api/demo", `{}`)
+	if code != 200 {
+		t.Fatalf("demo: %d %s", code, b)
+	}
+	var info struct {
+		Dirs struct{ Root string } `json:"dirs"`
+	}
+	if err := json.Unmarshal(b, &info); err != nil || !strings.HasPrefix(info.Dirs.Root, tmp) {
+		t.Fatalf("demo dir not under temp dir: %v %s", err, b)
+	}
+	code, b = authed(t, "GET", srv.URL+"/api/scan", "")
+	if code != 200 || !strings.Contains(string(b), "Demo Console One") {
+		t.Fatalf("scan after demo: %d %s", code, b)
+	}
+	if _, b = authed(t, "GET", srv.URL+"/api/info", ""); !strings.Contains(string(b), `"demo":true`) {
+		t.Fatalf("info should report demo: %s", b)
+	}
+	// a second call replaces the first demo dir
+	if code, b = authed(t, "POST", srv.URL+"/api/demo", `{}`); code != 200 {
+		t.Fatalf("second demo: %d %s", code, b)
+	}
+	if ents, _ := os.ReadDir(tmp); len(ents) != 1 {
+		t.Fatalf("expected exactly one demo dir in temp, got %d", len(ents))
+	}
+	// the real directory is untouched and Close removes the demo data
+	if ents, _ := os.ReadDir(realDir); len(ents) != 0 {
+		t.Fatalf("real dir was modified: %v", ents)
+	}
+	if err := app.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if ents, _ := os.ReadDir(tmp); len(ents) != 0 {
+		t.Fatalf("demo data not cleaned up: %v", ents)
+	}
+}
+
+func TestDemoWhenNoDirectory(t *testing.T) {
+	tmp := t.TempDir()
+	app := NewApp(Config{Token: tok, TempDir: tmp, DirError: os.ErrNotExist,
+		Running: func() (bool, string) { return false, "" }})
+	defer app.Close()
+	srv := httptest.NewServer(app)
+	defer srv.Close()
+	if code, _ := authed(t, "GET", srv.URL+"/api/scan", ""); code != 500 {
+		t.Fatalf("scan without dir: %d", code)
+	}
+	if code, b := authed(t, "POST", srv.URL+"/api/demo", `{}`); code != 200 {
+		t.Fatalf("demo without dir: %d %s", code, b)
+	}
+	if code, _ := authed(t, "GET", srv.URL+"/api/scan", ""); code != 200 {
+		t.Fatalf("scan after demo: %d", code)
+	}
+}
