@@ -1,21 +1,59 @@
-<p align="center"><img src="assets/logo.svg" width="128" alt="Logo de RetroArch Playlist Doctor"></p>
+<p align="center">
+  <a href="README.es.md"><img src="assets/banner.svg" width="100%" alt="RetroArch Playlist Doctor: encuentra y repara playlists de RetroArch rotas, sin riesgo"></a>
+</p>
 
 <h1 align="center">RetroArch Playlist Doctor</h1>
+
+<p align="center">
+  <strong>Encuentra y repara playlists de RetroArch rotas - archivos perdidos, duplicados, cores incorrectos, miniaturas - sin riesgo.</strong>
+</p>
 
 <p align="center">
   Español · <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <img alt="Licencia: MIT" src="https://img.shields.io/badge/license-MIT-teal">
-  <img alt="Go 1.21+" src="https://img.shields.io/badge/Go-1.21%2B-8b5cf6">
+  <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/license-MIT-teal"></a>
+  <img alt="Versión de Go (según go.mod)" src="https://img.shields.io/github/go-mod/go-version/lordciber12/retroarch-playlist-doctor?color=8b5cf6&logo=go&logoColor=white">
   <img alt="Plataformas: Windows, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0d1530">
-  <img alt="Estado: CLI + GUI" src="https://img.shields.io/badge/estado-CLI%20%2B%20GUI-19d3c5">
+  <img alt="Precio: gratis" src="https://img.shields.io/badge/price-free-3fb950">
+  <img alt="Estado: alfa" src="https://img.shields.io/badge/status-alpha-orange">
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/releases"><img alt="Última release (incluye pre-releases)" src="https://img.shields.io/github/v/release/lordciber12/retroarch-playlist-doctor?include_prereleases"></a>
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/stargazers"><img alt="Estrellas en GitHub" src="https://img.shields.io/github/stars/lordciber12/retroarch-playlist-doctor?style=social"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/releases/latest"><img alt="Descargar la última release" src="https://img.shields.io/badge/Download-latest%20release-3fb950?style=for-the-badge&logo=github"></a>
+</p>
+
+<p align="center">
+  <sub>Todavía no hay ninguna release publicada, así que el botón puede mostrar "no encontrado" hasta que exista la primera. Mientras tanto, desde el código con Go (ver <a href="#descarga">Descarga</a>):</sub><br>
+  <code>go install github.com/lordciber12/retroarch-playlist-doctor/cmd/playlist-doctor@latest</code>
+</p>
+
+<p align="center">
+  <sub>No está afiliado ni respaldado por Libretro ni RetroArch.</sub>
 </p>
 
 Herramienta gratuita y de código abierto (MIT) que encuentra y arregla listas de reproducción de RetroArch rotas: archivos que faltan, duplicados, núcleos incorrectos y miniaturas que no coinciden. **Primero simulación (dry-run) y siempre con copia de seguridad.**
 
 > Dos formas de usarlo: la **línea de comandos** y una **GUI local oscura** (`playlist-doctor gui`, ver [Interfaz gráfica](#interfaz-gráfica-gui)).
+
+## Descarga
+
+1. **Consíguelo.** **Todavía no hay ninguna release ni binario ya compilado.** Hasta que exista, compila desde el código (Go 1.21+, ver [Instalación](#instalación)) o usa el comando `go install` de arriba. Cuando haya una release, el botón de arriba llevará a ella. El `.exe` de Windows se compila de forma cruzada pero **el mantenedor no lo ha ejecutado**.
+2. **Primero la vista previa.** Ejecuta `playlist-doctor scan` (solo lectura) y luego `playlist-doctor fix ...` sin `--apply`: es una simulación que solo muestra qué cambiaría. O prueba `playlist-doctor demo --out ./demo-ra` con datos falsos.
+3. **Revisa y después aplica.** Comprueba la vista previa y solo entonces añade `--apply` (o confirma en la GUI). Cada lista modificada se respalda antes, y `restore` la recupera.
+
+## Por qué te va a gustar
+
+- 🌙 **GUI local y oscura** - una interfaz web moderna y oscura (`playlist-doctor gui`) sobre el mismo motor que la línea de comandos; nada sale de tu equipo.
+- 👀 **Vista previa / dry-run primero** - ves un diff antes/después; no se escribe nada hasta que confirmas.
+- 🛟 **Siempre con copia de seguridad** - copias verificadas antes de escribir y un comando para restaurar.
+- 🖥️ **Windows + Linux** - reescritura de rutas Windows <-> Linux incluida (la versión de Windows no ha sido ejecutada por el mantenedor, ver [Limitaciones](#limitaciones)).
+- 🌍 **Español / Inglés** - selector de idioma en la GUI y documentación en ambos idiomas.
+
+⭐ Si te resulta útil, considera darle una estrella al repositorio en [GitHub](https://github.com/lordciber12/retroarch-playlist-doctor).
 
 ## Por qué
 

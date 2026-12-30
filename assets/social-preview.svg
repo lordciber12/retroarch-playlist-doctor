@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">RetroArch Playlist Doctor social preview</title>
+  <desc id="d">Dark social preview with the project logo, the name, the pitch and the text: Free, Open source, Windows and Linux.</desc>
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1022"/>
+      <stop offset="1" stop-color="#141b3d"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#19d3c5"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#page)"/>
+  <!-- decorative pulse line -->
+  <polyline points="0,600 420,600 470,600 500,560 540,620 580,580 600,600 1280,600" fill="none" stroke="url(#glow)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.28"/>
+  <g transform="translate(120 150) scale(1.4)">
+    <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1530"/>
+      <stop offset="1" stop-color="#141b3d"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19d3c5"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <!-- playlist rows -->
+  <g fill="none" stroke="url(#acc)" stroke-width="8" stroke-linecap="round" opacity="0.55">
+    <line x1="52" y1="150" x2="68" y2="150"/><line x1="84" y1="150" x2="204" y2="150"/>
+    <line x1="52" y1="178" x2="68" y2="178"/><line x1="84" y1="178" x2="180" y2="178"/>
+    <line x1="52" y1="206" x2="68" y2="206"/><line x1="84" y1="206" x2="192" y2="206"/>
+  </g>
+  <!-- heart with pulse line -->
+  <path d="M128 128 C 60 88 62 36 100 34 C 116 33 126 44 128 52 C 130 44 140 33 156 34 C 194 36 196 88 128 128 Z"
+        fill="none" stroke="url(#acc)" stroke-width="9" stroke-linejoin="round"/>
+  <polyline points="82,74 108,74 118,54 132,96 144,68 150,74 176,74" fill="none" stroke="#ffffff"
+            stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- stethoscope tubing and chest piece -->
+  <path d="M60 104 C 40 118 40 140 60 140" fill="none" stroke="url(#acc)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="140" r="7" fill="#19d3c5"/>
+  </g>
+  <text x="520" y="260" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="#e8ecff">RetroArch</text>
+  <text x="520" y="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="64" font-weight="700" fill="url(#glow)">Playlist Doctor</text>
+  <text x="522" y="396" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27" fill="#98a3cc">Find and fix broken RetroArch playlists -</text>
+  <text x="522" y="432" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27" fill="#98a3cc">missing files, duplicates, wrong cores,</text>
+  <text x="522" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27" fill="#98a3cc">thumbnail mismatches - safely.</text>
+  <rect x="120" y="548" width="660" height="48" rx="24" fill="#121a38" stroke="#26325f"/>
+  <text x="450" y="580" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#19d3c5">Free  ·  Open source  ·  Windows + Linux</text>
+</svg>
