@@ -1,21 +1,59 @@
-<p align="center"><img src="assets/logo.svg" width="128" alt="RetroArch Playlist Doctor logo"></p>
+<p align="center">
+  <a href="README.md"><img src="assets/banner.svg" width="100%" alt="RetroArch Playlist Doctor: find and fix broken RetroArch playlists, safely"></a>
+</p>
 
 <h1 align="center">RetroArch Playlist Doctor</h1>
+
+<p align="center">
+  <strong>Find and fix broken RetroArch playlists - missing files, duplicates, wrong cores, thumbnail mismatches - safely.</strong>
+</p>
 
 <p align="center">
   <a href="README.es.md">Español</a> · English
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-teal">
-  <img alt="Go 1.21+" src="https://img.shields.io/badge/Go-1.21%2B-8b5cf6">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-teal"></a>
+  <img alt="Go version (from go.mod)" src="https://img.shields.io/github/go-mod/go-version/lordciber12/retroarch-playlist-doctor?color=8b5cf6&logo=go&logoColor=white">
   <img alt="Platforms: Windows, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0d1530">
-  <img alt="Status: CLI + GUI" src="https://img.shields.io/badge/status-CLI%20%2B%20GUI-19d3c5">
+  <img alt="Price: free" src="https://img.shields.io/badge/price-free-3fb950">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-orange">
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/releases"><img alt="Latest release (including pre-releases)" src="https://img.shields.io/github/v/release/lordciber12/retroarch-playlist-doctor?include_prereleases"></a>
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/lordciber12/retroarch-playlist-doctor?style=social"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/lordciber12/retroarch-playlist-doctor/releases/latest"><img alt="Download latest release" src="https://img.shields.io/badge/Download-latest%20release-3fb950?style=for-the-badge&logo=github"></a>
+</p>
+
+<p align="center">
+  <sub>No release is published yet, so that button may show "not found" until the first one exists. Meanwhile, from source with Go (see <a href="#download">Download</a>):</sub><br>
+  <code>go install github.com/lordciber12/retroarch-playlist-doctor/cmd/playlist-doctor@latest</code>
+</p>
+
+<p align="center">
+  <sub>Not affiliated with or endorsed by Libretro or RetroArch.</sub>
 </p>
 
 Free, open-source (MIT) tool that finds and fixes broken RetroArch playlists: missing files, duplicates, wrong cores and thumbnail name mismatches. **Dry-run first, always backs up.**
 
 > Two ways to use it: the **command line** and a **local dark GUI** (`playlist-doctor gui`, see [GUI](#gui)).
+
+## Download
+
+1. **Get it.** There is **no published release or prebuilt binary yet**. Until there is one, build from source (Go 1.21+, see [Install](#install)) or use the `go install` one-liner above. Once a release exists, the button above leads to it. The Windows `.exe` is cross-compiled but **has not been run by the maintainer**.
+2. **Preview first.** Run `playlist-doctor scan` (read-only) and then `playlist-doctor fix ...` without `--apply`: it is a dry run that only shows what would change. Or try `playlist-doctor demo --out ./demo-ra` for fake data.
+3. **Review, then apply.** Check the preview and only then add `--apply` (or confirm in the GUI). Every changed playlist is backed up first, and `restore` brings it back.
+
+## Why you will like it
+
+- 🌙 **Dark, local GUI** - a modern dark web interface (`playlist-doctor gui`) on top of the same engine as the CLI; nothing leaves your machine.
+- 👀 **Preview / dry-run first** - see a before/after diff; nothing is written until you confirm.
+- 🛟 **Always backs up** - verified backups before any write, and one command to restore.
+- 🖥️ **Windows + Linux** - Windows <-> Linux path remapping built in (the Windows build has not been run by the maintainer, see [Limitations](#limitations)).
+- 🌍 **English / Spanish** - GUI language switch and documentation in both languages.
+
+⭐ If it is useful to you, consider starring the repo on [GitHub](https://github.com/lordciber12/retroarch-playlist-doctor).
 
 ## Why
 
