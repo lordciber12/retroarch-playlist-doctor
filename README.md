@@ -10,12 +10,12 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-teal">
   <img alt="Go 1.21+" src="https://img.shields.io/badge/Go-1.21%2B-8b5cf6">
   <img alt="Platforms: Windows, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0d1530">
-  <img alt="Status: part 1 (CLI)" src="https://img.shields.io/badge/status-CLI%20(part%201)-19d3c5">
+  <img alt="Status: CLI + GUI" src="https://img.shields.io/badge/status-CLI%20%2B%20GUI-19d3c5">
 </p>
 
 Free, open-source (MIT) tool that finds and fixes broken RetroArch playlists: missing files, duplicates, wrong cores and thumbnail name mismatches. **Dry-run first, always backs up.**
 
-> **GUI coming in part 2 (dark modern UI).** This release is the command-line core.
+> Two ways to use it: the **command line** and a **local dark GUI** (`playlist-doctor gui`, see [GUI](#gui)).
 
 ## Why
 
@@ -69,6 +69,33 @@ What `scan` reports per playlist: dead content paths (including `archive.zip#inn
 
 Fix options: `--remove-dead`, `--dedupe` (keeps the first), `--remap OLD=NEW` (repeatable, first matching rule wins, whole path components only, case-insensitive for Windows prefixes), `--reset-missing-cores` (sets core to `DETECT`), `--rename-thumbs` (renames the existing image to the name RetroArch expects). Other options: `--force`, `--backup-dir`, `--verbose`.
 
+## GUI
+
+A dark, local web interface on top of the same engine as the command line.
+
+```sh
+playlist-doctor gui                       # auto-detects RetroArch and opens your browser
+playlist-doctor gui --dir ./demo-ra       # use a specific RetroArch folder
+playlist-doctor gui --port 8765           # fixed port (default: a random free port)
+playlist-doctor gui --no-open             # only print the URL, do not open a browser
+```
+
+- **Try with demo data**: a button that creates a fake RetroArch folder (invented games, empty files) in a temporary location, so you can experiment without touching your real playlists. It also lets the GUI start when no RetroArch folder is found.
+- **Preview before apply**: pick the fixes you want, press *Preview changes* and review a before/after diff. Nothing is written until you confirm; every changed playlist is backed up first.
+- **Backups tab**: lists the backups and restores them (the restore itself is backed up too).
+- **English / Spanish switch** in the header.
+- **Local only**: the server listens on `127.0.0.1` (loopback) only, checks the `Host` header, and every request needs a random per-run token that is generated at start-up and passed in the URL fragment, which browsers do not send to the server. No external resources are loaded and there is no telemetry.
+
+### Screenshots
+
+These are **real screenshots**: they were taken with a headless Chromium running against `playlist-doctor gui` on the built-in demo data (invented games, empty files).
+
+| Dashboard | Playlist details |
+| --- | --- |
+| ![Dashboard with the summary, fix options and playlist cards](docs/screenshots/dashboard.png) | ![Detail drawer listing the dead paths of a playlist](docs/screenshots/detail-drawer.png) |
+| **Preview of the changes** | **Backups** |
+| ![Before/after diff shown before anything is written](docs/screenshots/preview-diff.png) | ![Backups tab after applying the demo fixes](docs/screenshots/backups.png) |
+
 ## Safety guarantees
 
 - Nothing is written without `--apply`; the default is always a dry run (also for `restore`).
@@ -95,10 +122,10 @@ Fix options: `--remove-dead`, `--dedupe` (keeps the first), `--remap OLD=NEW` (r
 - Content inside archives is not opened. Thumbnail matching ignores case and punctuation, and only `.png` files are considered.
 - The "RetroArch is running" check is best effort (process list on Linux, `tasklist` on Windows).
 - The Windows executable is cross-compiled but has not been run by the author of this change; Windows path logic is unit-tested on Linux.
+- The GUI was only exercised on Linux with headless Chromium (screenshots above); it has not been tried on Windows.
 
 ## Roadmap
 
-- Part 2: GUI (dark modern UI).
 - Published releases / binaries.
 - Possible future paid-once "Pro" edition: **roadmap idea only, nothing of the kind exists, there is no payment code**. Everything in this repository is free and MIT-licensed.
 
