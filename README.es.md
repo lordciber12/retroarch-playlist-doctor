@@ -167,6 +167,16 @@ Son **capturas reales**: se hicieron con un Chromium sin interfaz (headless) eje
 - Publicar releases / binarios.
 - Posible edición "Pro" de pago único en el futuro: **solo una idea de hoja de ruta, no existe nada de eso ni hay código de pagos**. Todo lo de este repositorio es gratuito y MIT.
 
+## Apoya el proyecto
+
+Playlist Doctor es gratuito y de licencia MIT, y seguirá siéndolo. Si te ahorró tiempo y te apetece, puedes colaborar con su mantenimiento. Es totalmente opcional: usarlo, compartirlo o darle una estrella se agradece igual y nunca se espera una donación. Las donaciones no están ligadas a ninguna función, promesa ni ingreso.
+
+<p align="center">
+  [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?business=selementx12%40gmail.com&no_recurring=0&currency_code=USD)
+</p>
+
+Ko-fi / GitHub Sponsors: próximamente
+
 ## Aviso
 
 No está afiliado ni respaldado por Libretro ni RetroArch. Este repositorio no contiene ROMs, BIOS ni contenido con copyright; los datos de ejemplo son inventados y son archivos vacíos.
