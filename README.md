@@ -1,2 +1,111 @@
-# retroarch-playlist-doctor
-Free, open-source (MIT) Windows + Linux tool with a dark UI: finds and fixes broken RetroArch playlists (missing files, duplicates, wrong cores, thumbnail name mismatches). Dry-run first, always backs up.
+<p align="center"><img src="assets/logo.svg" width="128" alt="RetroArch Playlist Doctor logo"></p>
+
+<h1 align="center">RetroArch Playlist Doctor</h1>
+
+<p align="center">
+  <a href="README.es.md">Español</a> · English
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-teal">
+  <img alt="Go 1.21+" src="https://img.shields.io/badge/Go-1.21%2B-8b5cf6">
+  <img alt="Platforms: Windows, Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0d1530">
+  <img alt="Status: part 1 (CLI)" src="https://img.shields.io/badge/status-CLI%20(part%201)-19d3c5">
+</p>
+
+Free, open-source (MIT) tool that finds and fixes broken RetroArch playlists: missing files, duplicates, wrong cores and thumbnail name mismatches. **Dry-run first, always backs up.**
+
+> **GUI coming in part 2 (dark modern UI).** This release is the command-line core.
+
+## Why
+
+RetroArch playlists (`.lpl`) silently rot:
+
+- You move your ROM folder or change drive letters and every entry becomes a dead path.
+- Scanning twice leaves duplicate entries.
+- A playlist points to a core (`core_path`) you deleted or that moved.
+- Thumbnails do not show because the entry label does not match the thumbnail file name. RetroArch replaces `& * / : ` < > ? \ |` with `_` in thumbnail file names and looks for `thumbnails/<db_name without .lpl>/Named_Boxarts|Named_Snaps|Named_Titles/<label>.png`.
+
+Playlist Doctor reports all of this and fixes it safely. (See libretro/RetroArch issues #15120 and #13724 for examples of the pain.)
+
+## Install
+
+Releases are **not published yet**. Build from source with Go 1.21 or newer (standard library only, no dependencies):
+
+```sh
+git clone https://github.com/lordciber12/retroarch-playlist-doctor
+cd retroarch-playlist-doctor
+go build -o playlist-doctor ./cmd/playlist-doctor            # Linux / macOS
+GOOS=windows GOARCH=amd64 go build -o playlist-doctor.exe ./cmd/playlist-doctor   # Windows exe
+```
+
+## Usage
+
+RetroArch's folder is auto-detected (Windows `%APPDATA%\RetroArch`, Linux `~/.config/retroarch`, Flatpak `~/.var/app/org.libretro.RetroArch/config/retroarch`, Snap). Override with `--dir`. `playlist_directory`, `thumbnails_directory` and `libretro_directory` are read from `retroarch.cfg`.
+
+Try it on generated fake data first (invented game names, empty dummy files):
+
+```sh
+playlist-doctor demo --out ./demo-ra
+playlist-doctor scan --dir ./demo-ra
+```
+
+```sh
+playlist-doctor scan                       # report for every playlist (add --json for machine output)
+playlist-doctor scan "My Playlist.lpl"     # or specific files
+
+# Fixes are opt-in and a DRY RUN unless --apply is given:
+playlist-doctor fix --remove-dead --dedupe
+playlist-doctor fix --remap 'D:\Games\ROMs=/home/me/roms'     # prefix rewrite, Windows <-> Linux aware
+playlist-doctor fix --reset-missing-cores --rename-thumbs
+playlist-doctor fix --remap 'D:\Roms=E:\Roms' --remove-dead --dedupe --apply
+
+playlist-doctor restore --list             # list backups
+playlist-doctor restore --apply            # restore the newest (or --backup NAME)
+playlist-doctor version
+```
+
+What `scan` reports per playlist: dead content paths (including `archive.zip#inner.rom`: the archive must exist), duplicate entries (same path **and** core), missing cores, thumbnail name mismatches (a similarly named image exists) and missing thumbnails (informational), unreadable JSON, legacy text playlists (reported as "legacy, unsupported"), and a health score 0-100. The score weights dead paths, duplicates, missing cores and thumbnail mismatches per entry; missing thumbnails are not scored. Entry numbers in text output start at 1, in `--json` indexes start at 0.
+
+Fix options: `--remove-dead`, `--dedupe` (keeps the first), `--remap OLD=NEW` (repeatable, first matching rule wins, whole path components only, case-insensitive for Windows prefixes), `--reset-missing-cores` (sets core to `DETECT`), `--rename-thumbs` (renames the existing image to the name RetroArch expects). Other options: `--force`, `--backup-dir`, `--verbose`.
+
+## Safety guarantees
+
+- Nothing is written without `--apply`; the default is always a dry run (also for `restore`).
+- Before any write, original playlists are copied to `playlist-doctor-backups/<timestamp>/` (inside the playlist folder) together with a manifest; the copy is verified byte for byte.
+- Each new playlist is written to a temporary file, re-parsed to verify it, and only then moved into place.
+- Unknown JSON fields and key order are preserved; a file written by RetroArch round-trips byte for byte when nothing changes.
+- Thumbnail renames are recorded and undone by `restore`. `restore` itself saves the files it replaces to a new backup.
+- Best-effort refusal to write while a RetroArch process is running (override with `--force`).
+- Content files, cores and thumbnails are never deleted. No network code, no telemetry, no credentials.
+
+## FAQ
+
+**Does it work with the old text playlists?** No. They are reported as "legacy, unsupported". Re-create them with RetroArch 1.7.5 or newer.
+
+**Why does scan say a Windows path is dead on Linux?** The path cannot exist there; use `--remap` to rewrite it.
+
+**Is the same game with two cores a duplicate?** No, duplicates need the same path and core.
+
+**Does it check inside archives?** Only that the archive file exists.
+
+## Limitations
+
+- JSON playlists only; relative content paths are checked as written (only `~` and RetroArch's `:` prefix are expanded).
+- Content inside archives is not opened. Thumbnail matching ignores case and punctuation, and only `.png` files are considered.
+- The "RetroArch is running" check is best effort (process list on Linux, `tasklist` on Windows).
+- The Windows executable is cross-compiled but has not been run by the author of this change; Windows path logic is unit-tested on Linux.
+
+## Roadmap
+
+- Part 2: GUI (dark modern UI).
+- Published releases / binaries.
+- Possible future paid-once "Pro" edition: **roadmap idea only, nothing of the kind exists, there is no payment code**. Everything in this repository is free and MIT-licensed.
+
+## Disclaimer
+
+Not affiliated with or endorsed by Libretro or RetroArch. This repository contains no ROMs, BIOS files or copyrighted content; sample data is invented and consists of empty files.
+
+## License
+
+MIT. Copyright © 2026 Anthony Atencio / ElementX Corporation. See [LICENSE](LICENSE). See also [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
